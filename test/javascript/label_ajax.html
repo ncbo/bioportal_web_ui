@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Label ajax lazy-loading tests</title>
+    <link rel="icon" href="data:," />
+    <style>
+      .d-none {
+        display: none !important;
+      }
+      #fixtures a {
+        display: inline-block;
+        max-width: 90px;
+        overflow: hidden;
+        white-space: nowrap;
+        font-size: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="fixtures"></div>
+    <h1>Label ajax lazy-loading tests</h1>
+    <p>
+      With npm dependencies installed, run <code>python3 -m http.server 8000 --bind 127.0.0.1</code> from the repository
+      root, then open <code>http://127.0.0.1:8000/test/javascript/label_ajax.html</code> in a visible tab
+      (IntersectionObserver does not report while a page is hidden). Reload to rerun; expect twelve passing cases.
+    </p>
+    <p>
+      These tests run the production <code>label-ajax</code> controller with real Stimulus and the npm jQuery against
+      fixture chips. <code>jQuery.ajax</code> is replaced by a stub that records requests and answers them on demand, so
+      no Rails server or API is used. They check that only visible chips request labels, that hidden values load after
+      "See more" or scrolling, that at most six requests run at once, that chips scrolled away before their turn leave
+      the queue, and that other-namespace IRIs are still looked up.
+    </p>
+    <p id="status" role="status">Running…</p>
+    <ol id="results"></ol>
+    <script src="/node_modules/jquery/dist/jquery.js"></script>
+    <script type="module" src="./label_ajax.js"></script>
+  </body>
+</html>
