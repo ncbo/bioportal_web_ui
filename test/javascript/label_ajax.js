@@ -251,6 +251,49 @@ async function identicalChipsShareOneLabel() {
   assert(ajax.requests.length === 1, 'A copy that already has its label must not request when revealed');
 }
 
+// Shaped like ConceptsController#show_label: a LabelFetcherComponent frame whose anchor links to the class page.
+function labelResponse(link, label) {
+  const frame = document.createElement('turbo-frame');
+  frame.id = link.dataset.labelAjaxClsIdValue + '_label';
+  frame.innerHTML =
+    '<span><div class="chip-button-component-container" data-controller="tooltip">' +
+    '<a class="chip_button_container_clickable" target="_top"></a></div></span>';
+  const anchor = frame.querySelector('a');
+  anchor.setAttribute('href', link.getAttribute('href'));
+  anchor.textContent = label;
+  return frame.outerHTML;
+}
+
+async function responseMarkupIsNotRelabelled() {
+  const first = chip(BASE + 'framed');
+  const copy = chip(BASE + 'framed');
+  const span = document.createElement('span');
+  span.className = 'd-none';
+  span.appendChild(copy);
+  root.append(first, span);
+  await mounted([first, copy]);
+  assert(ajax.requests.length === 1, 'Only the visible chip requests');
+  ajax.pending()[0].respond(labelResponse(first, 'Framed label'));
+  for (const link of [first, copy]) {
+    assert(link.querySelectorAll('turbo-frame').length === 1, 'Each chip must hold exactly one response frame');
+    assert(link.querySelectorAll('a').length === 1, 'Each chip must hold exactly one response anchor');
+    assert(link.textContent === 'Framed label', 'Each chip must show the label');
+  }
+}
+
+async function removingAListStartsNothingMore() {
+  const { list, chips } = showMoreList(30, 0);
+  await mounted(chips);
+  assert(ajax.requests.length === maxConcurrent, 'Slots must be full with the rest queued');
+  list.remove();
+  await until(() => chips.every((c) => !connected(c)), 'Removed chips must disconnect');
+  assert(
+    ajax.requests.length === maxConcurrent,
+    `Detached queued chips must not start, got ${ajax.requests.length} requests`,
+  );
+  assert(ajax.pending().length === 0, 'Removing the list must abort its requests');
+}
+
 async function scrolledAwayChipsLeaveTheQueue() {
   const scroller = document.createElement('div');
   scroller.style.cssText = 'height: 200px; overflow: auto;';
@@ -365,6 +408,8 @@ async function run() {
       resolvedChipsDoNotReload,
       scrolledAwayChipsLeaveTheQueue,
       synchronousFailuresDoNotStall,
+      responseMarkupIsNotRelabelled,
+      removingAListStartsNothingMore,
     ]) {
       const item = document.createElement('li');
       document.querySelector('#results').appendChild(item);

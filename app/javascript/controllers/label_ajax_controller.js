@@ -85,8 +85,9 @@ export default class extends Controller {
 
   start() {
     this.#stopObserving();
+    // A removed subtree disconnects one chip at a time, so queued chips may already be detached.
     // A chip with the same IRI may have filled this one already.
-    if (this.#resolved()) return;
+    if (!this.element.isConnected || this.#resolved()) return;
 
     this.cls_id = this.clsIdValue;
     this.ont_acronym = this.ontologyAcronymValue;
@@ -154,7 +155,8 @@ export default class extends Controller {
   }
 
   #fillIdenticalIds(unique_id, cls_name, cls_uri) {
-    jQuery('a[href="' + unique_id + '"]').each(function () {
+    // Only other label-ajax chips: the inserted response contains a link with the same href.
+    jQuery('[data-controller~="label-ajax"][href="' + CSS.escape(unique_id) + '"]').each(function () {
       let link = jQuery(this);
       if (!link.hasClass('ajax-modified-cls')) {
         link.html(cls_name);
