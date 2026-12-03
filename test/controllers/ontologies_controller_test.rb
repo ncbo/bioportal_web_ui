@@ -89,8 +89,12 @@ class OntologiesControllerTest < ActionDispatch::IntegrationTest
 
   test 'DELETE /ontologies/:acronym/submissions requires ontology_submission_ids' do
     acronym = (ONTOLOGIES.first&.acronym || 'STY')
+    sign_in_as user_double(id: 'http://test.local/users/siteadmin', admin: true)
 
-    delete submissions_ontology_path(acronym)
+    with_stubbed_ontology(acronym) do
+      delete submissions_ontology_path(acronym)
+    end
+
     assert_response :unprocessable_entity
     json = JSON.parse(@response.body)
     assert_equal 'ontology_submission_ids required', json['error']
@@ -109,12 +113,16 @@ class OntologiesControllerTest < ActionDispatch::IntegrationTest
       OpenStruct.new(process_id: 'pid-123')
     end
 
-    LinkedData::Client::HTTP.stub(:delete, stubbed) do
-      delete submissions_ontology_path(acronym), params: { ontology_submission_ids: ids }
-      assert_response :success
-      json = JSON.parse(@response.body)
-      assert_equal 'pid-123', json['process_id']
-      assert called, 'HTTP.delete was not invoked'
+    sign_in_as user_double(id: 'http://test.local/users/siteadmin', admin: true)
+
+    with_stubbed_ontology(acronym) do
+      LinkedData::Client::HTTP.stub(:delete, stubbed) do
+        delete submissions_ontology_path(acronym), params: { ontology_submission_ids: ids }
+        assert_response :success
+        json = JSON.parse(@response.body)
+        assert_equal 'pid-123', json['process_id']
+        assert called, 'HTTP.delete was not invoked'
+      end
     end
   end
 
@@ -125,11 +133,15 @@ class OntologiesControllerTest < ActionDispatch::IntegrationTest
       raise StandardError, 'fake error'
     end
 
-    LinkedData::Client::HTTP.stub(:delete, stubbed) do
-      delete submissions_ontology_path(acronym), params: { ontology_submission_ids: %w[1] }
-      assert_response :bad_gateway
-      json = JSON.parse(@response.body)
-      assert_match(/Delete request failed/i, json['error'])
+    sign_in_as user_double(id: 'http://test.local/users/siteadmin', admin: true)
+
+    with_stubbed_ontology(acronym) do
+      LinkedData::Client::HTTP.stub(:delete, stubbed) do
+        delete submissions_ontology_path(acronym), params: { ontology_submission_ids: %w[1] }
+        assert_response :bad_gateway
+        json = JSON.parse(@response.body)
+        assert_match(/Delete request failed/i, json['error'])
+      end
     end
   end
 
@@ -145,12 +157,16 @@ class OntologiesControllerTest < ActionDispatch::IntegrationTest
       '{"status":"processing","deleted_ids":[]}'
     end
 
-    LinkedData::Client::HTTP.stub(:get, stubbed_get) do
-      get bulk_delete_status_ontology_path(acronym, process_id)
-      assert_response :success
-      json = JSON.parse(@response.body)
-      assert_equal 'processing', json['status']
-      assert called, 'HTTP.get was not invoked'
+    sign_in_as user_double(id: 'http://test.local/users/siteadmin', admin: true)
+
+    with_stubbed_ontology(acronym) do
+      LinkedData::Client::HTTP.stub(:get, stubbed_get) do
+        get bulk_delete_status_ontology_path(acronym, process_id)
+        assert_response :success
+        json = JSON.parse(@response.body)
+        assert_equal 'processing', json['status']
+        assert called, 'HTTP.get was not invoked'
+      end
     end
   end
 
@@ -162,11 +178,15 @@ class OntologiesControllerTest < ActionDispatch::IntegrationTest
       raise StandardError, 'polling error'
     end
 
-    LinkedData::Client::HTTP.stub(:get, stubbed) do
-      get bulk_delete_status_ontology_path(acronym, process_id)
-      assert_response :bad_gateway
-      json = JSON.parse(@response.body)
-      assert_match(/Problem retrieving bulk delete status/i, json['error'])
+    sign_in_as user_double(id: 'http://test.local/users/siteadmin', admin: true)
+
+    with_stubbed_ontology(acronym) do
+      LinkedData::Client::HTTP.stub(:get, stubbed) do
+        get bulk_delete_status_ontology_path(acronym, process_id)
+        assert_response :bad_gateway
+        json = JSON.parse(@response.body)
+        assert_match(/Problem retrieving bulk delete status/i, json['error'])
+      end
     end
   end
 

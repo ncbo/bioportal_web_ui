@@ -377,7 +377,9 @@ class OntologiesController < ApplicationController
   end
 
   def submission_rows
-    @ontology = LinkedData::Client::Models::Ontology.find_by_acronym(params[:acronym]).first
+    @ontology = ontology_for_administration(params[:acronym])
+    return if @ontology.nil?
+
     @submissions = uncached_sorted_submissions_for(@ontology.acronym)
     render partial: 'ontologies/submission_rows', formats: [:html]
   end
@@ -400,6 +402,9 @@ class OntologiesController < ApplicationController
 
   def submissions
     acronym = params[:acronym]
+    @ontology = ontology_for_administration(acronym)
+    return if @ontology.nil?
+
     ids = Array(params[:ontology_submission_ids]).map(&:to_s).reject(&:blank?).uniq
     return render json: { error: 'ontology_submission_ids required' }, status: :unprocessable_entity if ids.empty?
 
@@ -426,12 +431,17 @@ class OntologiesController < ApplicationController
 
   def bulk_delete_status
     acronym = params['acronym']
+    @ontology = ontology_for_administration(acronym)
+    return if @ontology.nil?
+
     process_id = params['process_id']
 
     path = BULK_DELETE_PROGRESS_URL.sub(':acronym', acronym).sub(':process_id', process_id)
     json = LinkedData::Client::HTTP.get(path, {}, raw: true)
     payload = JSON.parse(json)
     render json: payload
+  rescue ActiveRecord::RecordNotFound
+    raise # let the unknown-ontology response through as a 404
   rescue StandardError => e
     render json: { error: "Problem retrieving bulk delete status - #{e.message}" }, status: :bad_gateway
   end
@@ -524,6 +534,27 @@ class OntologiesController < ApplicationController
   end
 
   private
+
+  ##
+  # Loads an ontology for one of the ontology-administration endpoints and
+  # checks that the current session is allowed to administer it. Returns the
+  # ontology, or nil once a not-found response or a redirect has been issued,
+  # in which case the caller must return without doing any work.
+  def ontology_for_administration(acronym)
+    # Ontology.get fetches /ontologies/:acronym directly. find_by_acronym would
+    # pull the whole catalogue (megabytes) and filter in Ruby, which is far too
+    # expensive for bulk_delete_status, polled every 1.5s while a delete runs.
+    ontology = LinkedData::Client::Models::Ontology.get(acronym, include: 'acronym,administeredBy')
+
+    if ontology.nil? || (ontology.errors && [401, 403, 404].include?(ontology.status))
+      not_found
+      return nil
+    end
+
+    return nil unless authorize_ontology_admin(ontology)
+
+    ontology
+  end
 
   def uncached_sorted_submissions_for(acronym, include: 'all')
     path = SUBMISSIONS_REST_URL.sub(':acronym', acronym)

@@ -65,3 +65,56 @@ def load_all_fixtures
 
   fixtures_data
 end
+##
+# Puts a user in session[:user] for the duration of one test, so tests can
+# exercise endpoints that require a signed-in (or ontology-administrator)
+# session without going through the login flow, which calls the live REST API.
+module ForcedSessionUser
+  class << self
+    attr_accessor :user
+  end
+
+  def session
+    store = super
+    store[:user] = ForcedSessionUser.user if ForcedSessionUser.user
+    store
+  end
+end
+ApplicationController.prepend(ForcedSessionUser)
+
+##
+# Stand-in for LinkedData::Client::Models::Ontology. The real client's
+# Base#method_missing answers unknown messages with nil instead of raising,
+# which is what makes `ontology.bring?(:administeredBy)` safe in
+# ApplicationController#authorize_ontology_admin. OpenStruct raises, so the
+# double spells those out.
+class OntologyDouble < OpenStruct
+  def bring?(*) = false
+  def bring(*) = nil
+end
+
+class ActiveSupport::TestCase
+  teardown { ForcedSessionUser.user = nil }
+
+  ##
+  # Signs the given user in for the rest of the current test.
+  def sign_in_as(user)
+    ForcedSessionUser.user = user
+  end
+
+  def user_double(id:, admin: false, apikey: 'test-user-key')
+    user = OpenStruct.new(id: id, apikey: apikey)
+    user.define_singleton_method(:admin?) { admin }
+    user
+  end
+
+  ##
+  # Makes Ontology.get return a double for the duration of the block, so
+  # endpoints that look an ontology up for an authorization check do not hit
+  # the live REST API.
+  def with_stubbed_ontology(acronym, administered_by: [], &block)
+    ontology = OntologyDouble.new(acronym: acronym, administeredBy: administered_by,
+                                  errors: nil, status: 200)
+    LinkedData::Client::Models::Ontology.stub(:get, ontology, &block)
+  end
+end
