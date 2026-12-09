@@ -1,17 +1,6 @@
 # frozen_string_literal: true
 
-require 'open-uri'
-require 'net/http'
-require 'uri'
-require 'cgi'
-
 class AjaxProxyController < ApplicationController
-  def get
-    page = open(params[:url])
-    content = page.read
-    render text: content
-  end
-
   def json_class
     not_found if params[:conceptid].nil? || params[:conceptid].empty?
     params[:ontology] ||= params[:ontologyid]
