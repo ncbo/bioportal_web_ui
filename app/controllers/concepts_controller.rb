@@ -145,13 +145,6 @@ class ConceptsController < ApplicationController
 
   end
 
-  def property_tree
-    @ontology = LinkedData::Client::Models::Ontology.find_by_acronym(params[:ontology]).first
-    ontology_not_found(params[:ontology]) if @ontology.nil?
-    @root = @ontology.property_tree
-    render json: LinkedData::Client::Models::Property.properties_to_hash(@root.children)
-  end
-
   # Renders a details pane for a given ontology/concept
   def details
     concept_not_found(params[:conceptid]) if params[:conceptid].blank?

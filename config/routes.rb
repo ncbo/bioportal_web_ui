@@ -135,7 +135,7 @@ Rails.application.routes.draw do
   get '/ajax/classes/label' => 'concepts#show_label'
   get '/ajax/classes/definition' => 'concepts#show_definition'
   get '/ajax/classes/treeview' => 'concepts#show_tree'
-  get '/ajax/properties/tree' => 'concepts#property_tree'
+  get '/ajax/properties/children' => 'properties#show_children'
   get '/ajax/biomixer' => 'concepts#biomixer'
   get '/ajax/entity_graph' => 'concepts#entity_graph'
 
