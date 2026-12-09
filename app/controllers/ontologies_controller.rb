@@ -2,6 +2,7 @@ class OntologiesController < ApplicationController
   include MappingsHelper
   include MappingStatistics
   include SchemesHelper, CollectionsHelper
+  include PropertiesHelper
   include MultiLanguagesHelper
   include OntologyUpdater
 
@@ -161,10 +162,15 @@ class OntologiesController < ApplicationController
   end
 
   def properties
+    @acronym = @ontology.acronym
+    @properties = LinkedData::Client::HTTP.get("/ontologies/#{@acronym}/properties/roots", { lang: request_lang })
+    @properties = [] unless @properties.is_a?(Array)
+    @property = get_property(params[:propertyid] || @properties.first.id, @acronym, include: 'all') unless @property || @properties.empty?
+
     if request.xhr?
-      render 'properties', layout: false
+      render 'ontologies/sections/properties', layout: false
     else
-      render 'properties', layout: 'ontology_viewer'
+      render 'ontologies/sections/properties', layout: 'ontology_viewer'
     end
   end
 

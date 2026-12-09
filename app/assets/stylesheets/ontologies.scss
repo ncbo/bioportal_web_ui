@@ -523,19 +523,9 @@ $bd-bottom-gap: 30px;
 /* Properties pane
 ************************************/
 
-#propTree a {
-  font-family: "Myriad Pro","Myriad Web Pro","Myriad Web","Myriad","Trebuchet MS","Tahoma","Helvetica","Arial",sans-serif;
-  font: small/1.231 arial,helvetica,clean,sans-serif;
-}
-
 .ont-properties {
   display: flex;
   flex-direction: row;
-}
-
-#propTree {
-  overflow-x: auto;
-  white-space: nowrap;
 }
 
 /************************************

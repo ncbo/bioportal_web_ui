@@ -186,6 +186,15 @@ en:
     preferred_name: Preferred name
     type: Type
 
+  properties:
+    definitions: Definitions
+    domain: Domain
+    id: ID
+    no_properties_alert: "%{acronym} does not contain properties"
+    preferred_name: Preferred name
+    range: Range
+    type: Type
+
   components:
     check_resolvability: checking resolvability...
     error_block: child_data_generator block did not provide all the child arguements
@@ -262,6 +271,9 @@ en:
       placeholder_jump: Jump to
       select_collection: Please select a collection to display
       select_scheme: Please select a scheme to display
+
+    sections:
+      properties_search_placeholder: Search a property in %{acronym}
 
   mappings:
     intro: Browse mappings between classes in different ontologies
