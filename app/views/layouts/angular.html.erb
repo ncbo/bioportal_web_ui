@@ -72,7 +72,7 @@
 
   <% if appliance_mode %>
     <%= render partial: "footer_appliance" %>
-    <%= javascript_include_tag "application" %>
+    <%= javascript_include_tag "application", "data-turbo-eval": "false" %>
   <% else %>
     <%= render partial: 'layouts/footer' %>
   <% end %>
