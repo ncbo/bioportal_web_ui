@@ -47,6 +47,15 @@ class ClassTreePathsTest < ActiveSupport::TestCase
     end
   end
 
+  test 'endpoint paths include obsolete so obsolete classes keep their styling' do
+    requested = nil
+    LinkedData::Client::HTTP.stub(:get, ->(_url, params) { requested = params; [[@root, @child]] }) do
+      @controller.concept_paths_to_root(@child, 'en', [@root])
+    end
+
+    assert_includes requested[:include].split(','), 'obsolete'
+  end
+
   test 'successful endpoint paths are preserved' do
     paths = [[@root, @child]]
     LinkedData::Client::HTTP.stub(:get, paths) do
