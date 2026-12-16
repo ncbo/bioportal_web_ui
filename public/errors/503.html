@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>BioPortal is busy</title>
+  <!-- Error 503 page that nginx serves (as status 503) when the web UI backend is down or slow; see README.md.
+       Self-contained on purpose: no external assets, no JavaScript, no requests back to the app.
+       To adapt it for another portal, change the portal name, support email, links, logo data URI and the
+       :root colours, and keep the 502/503/504 files in sync. -->
+  <style>
+    :root { --primary: #234979; --hover: #2B5892; --light: #F0F5F6; --text: #212529; --muted: #6c757d; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      display: flex; flex-direction: column; min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif;
+      font-size: 1rem; line-height: 1.5; color: var(--text); background: var(--light);
+    }
+    header { background: var(--primary); padding: .6rem 1.25rem; }
+    header img { display: block; height: 40px; width: auto; }
+    main { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 3rem 1.25rem; }
+    .card {
+      width: 100%; max-width: 40rem; background: #fff; border: 1px solid #dee2e6; border-radius: .5rem;
+      padding: 2rem 2.25rem; box-shadow: 0 .125rem .25rem rgba(0,0,0,.05);
+    }
+    h1 { margin: 0 0 .75rem; font-size: 1.6rem; font-weight: 600; line-height: 1.25; color: var(--primary); }
+    p { margin: 0 0 1rem; }
+    .lead { font-size: 1.125rem; }
+    .btn {
+      display: inline-block; margin: .25rem 0 1.5rem; padding: .5rem 1.25rem; border-radius: .375rem;
+      background: var(--primary); color: #fff; font-weight: 500; text-decoration: none;
+    }
+    .btn:hover, .btn:focus { background: var(--hover); }
+    a { color: var(--primary); }
+    hr { border: 0; border-top: 1px solid #dee2e6; margin: 0 0 1.25rem; }
+    ul { margin: 0; padding-left: 1.25rem; }
+    li { margin-bottom: .35rem; }
+    footer { padding: 1rem 1.25rem; font-size: .8125rem; color: var(--muted); text-align: center; }
+    @media (max-width: 576px) { .card { padding: 1.5rem 1.25rem; } h1 { font-size: 1.35rem; } }
+  </style>
+</head>
+<body>
+  <header>
+    <img alt="BioPortal" width="203" height="50" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMsAAAAyCAYAAADyZi/iAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAA7FpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDUuMy1jMDExIDY2LjE0NTY2MSwgMjAxMi8wMi8wNi0xNDo1NjoyNyAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wUmlnaHRzPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvcmlnaHRzLyIgeG1sbnM6eG1wTU09Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9tbS8iIHhtbG5zOnN0UmVmPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvc1R5cGUvUmVzb3VyY2VSZWYjIiB4bWxuczp4bXA9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC8iIHhtcFJpZ2h0czpNYXJrZWQ9IkZhbHNlIiB4bXBNTTpPcmlnaW5hbERvY3VtZW50SUQ9InV1aWQ6NjI2MjFFRTMwRTZFREQxMUJFOTZCMTI3MjE4OEI2RDAiIHhtcE1NOkRvY3VtZW50SUQ9InhtcC5kaWQ6NkFENDZCRkFFMEZFMTFFNjgwNjI4Nzc3NzY5OUNEOEYiIHhtcE1NOkluc3RhbmNlSUQ9InhtcC5paWQ6NkFENDZCRjlFMEZFMTFFNjgwNjI4Nzc3NzY5OUNEOEYiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIENTNiAoTWFjaW50b3NoKSI+IDx4bXBNTTpEZXJpdmVkRnJvbSBzdFJlZjppbnN0YW5jZUlEPSJ4bXAuaWlkOjAzODAxMTc0MDcyMDY4MTE4MjJBRjMzMzA3OTJCQjJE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">
+  </header>
+  <main>
+    <div class="card">
+      <h1>BioPortal is busy right now</h1>
+      <p class="lead">The BioPortal website is handling more requests than it can serve at the moment.</p>
+      <p>This is usually brief. Please wait a minute, then try again.</p>
+      <a class="btn" href="">Try again</a>
+      <hr>
+      <ul>
+        <li>Using BioPortal from code? The <a href="https://data.bioontology.org/documentation">BioPortal REST API</a> at data.bioontology.org runs separately and may still be available.</li>
+        <li>See the <a href="https://www.bioontology.org/wiki/BioPortal_Help">BioPortal help pages</a>.</li>
+        <li>If the problem persists, email <a href="mailto:support@bioontology.org">support@bioontology.org</a>.</li>
+      </ul>
+    </div>
+  </main>
+  <footer>Error 503 &middot; BioPortal</footer>
+</body>
+</html>
