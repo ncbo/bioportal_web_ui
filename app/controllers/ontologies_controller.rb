@@ -138,7 +138,9 @@ class OntologiesController < ApplicationController
 
   def classes
     @submission = get_ontology_submission_ready(@ontology)
-    get_class(params, @submission)
+    # The class tree is loaded by its own turbo-frame (concepts#show_tree), so the
+    # page itself only needs the class, not the tree.
+    get_class(params, @submission, build_tree: false)
 
     if @submission.hasOntologyLanguage == 'SKOS'
       @schemes = get_schemes(@ontology)
