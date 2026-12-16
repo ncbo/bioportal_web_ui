@@ -41,7 +41,6 @@ Behind Cloudflare, an origin 502 or 504 is replaced by Cloudflare's own "Bad gat
 Edit the three files the same way. Change:
 
 - the portal name
-- the support email
 - the help and API links
 - the logo data URI (the `<img>` in `<header>`)
 - the colours in `:root`
