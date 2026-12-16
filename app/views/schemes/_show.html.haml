@@ -1,5 +1,5 @@
 = ontology_object_details_component(frame_id: "scheme", ontology_id:  @ontology.acronym, objects_title:  "schemes", object: @scheme) do
-  = render ConceptDetailsComponent.new(id:'scheme-label', acronym: @ontology.acronym, concept_id: @scheme.id,
+  = render ConceptDetailsComponent.new(id:'scheme-label', acronym: @ontology.acronym, submission_id: @submission&.id, concept_id: @scheme.id,
                       properties: @scheme.properties,
                       top_keys: %w[description comment],
                       bottom_keys: %w[disjoint subclass is_a has_part],
