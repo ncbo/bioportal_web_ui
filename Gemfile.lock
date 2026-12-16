@@ -1,7 +1,7 @@
 GIT
   remote: https://github.com/ncbo/ontologies_api_ruby_client.git
-  revision: 9fcd3eed372dec336b5035fd975bc7fed790bcd2
-  tag: v2.9.3
+  revision: 5eea39ff3896b634f3b78e17751dba3f0ca96bd1
+  branch: perf/persistent-connections
   specs:
     ontologies_api_client (2.9.3)
       activesupport (= 8.0.3)
@@ -10,6 +10,7 @@ GIT
       faraday
       faraday-excon
       faraday-multipart
+      faraday-retry (~> 2.0)
       lz4_flex (~> 1.1.2)
       multi_json
       oj
@@ -182,6 +183,8 @@ GEM
       multipart-post (~> 2.0)
     faraday-net_http (3.4.2)
       net-http (~> 0.5)
+    faraday-retry (2.4.0)
+      faraday (~> 2.0)
     ffi (1.17.4)
     ffi (1.17.4-aarch64-linux-gnu)
     ffi (1.17.4-aarch64-linux-musl)
@@ -580,6 +583,7 @@ PLATFORMS
   aarch64-linux-musl
   arm64-darwin-23
   arm64-darwin-24
+  arm64-darwin-27
   x86_64-darwin
   x86_64-linux-gnu
   x86_64-linux-musl
