@@ -5,6 +5,12 @@ class ConceptDetailsComponent < ViewComponent::Base
   include OntologiesHelper
   include MultiLanguagesHelper
 
+  # How long a property's label is cached. The API's /properties/:id/label
+  # response has no Last-Modified header, so the API client never caches it, and
+  # a class page would otherwise make one API call per property row. The cache
+  # key includes the submission, so a new submission's labels are fetched fresh.
+  PROPERTY_LABEL_TTL = 1.day
+
   renders_one :header, TableComponent
   renders_many :sections, TableRowComponent
 
@@ -135,7 +141,7 @@ class ConceptDetailsComponent < ViewComponent::Base
       k ||= key
       label = key
       if k.to_s.start_with?("http")
-        label = property_label(ontology_acronym, k)
+        label = property_label(k)
         if label.nil? || label.empty?
           k = k.gsub(/.*#/, '') # greedy regex replace everything up to last '#'
           k = k.gsub(/.*\//, '') # greedy regex replace everything up to last '/'
@@ -160,20 +166,20 @@ class ConceptDetailsComponent < ViewComponent::Base
     properties_data
   end
 
-  # Property labels are the same for every class in a submission, but the API's
-  # /properties/:id/label response has no Last-Modified header, so the API
-  # client never caches it. Without this, every class page made one API call
-  # per property row (17 for a SNOMEDCT class). The key includes the submission,
-  # so a new submission's labels are fetched fresh. Error responses are not
-  # cached (nil + skip_nil); a property with no label is cached as "".
-  def property_label(ontology_acronym, property_id)
-    key = ['property_label', ontology_acronym, @submission_id, property_id]
-    Rails.cache.fetch(key, expires_in: ApplicationController::EXPIRY_PROPERTY_LABEL, skip_nil: true) do
-      response = LinkedData::Client::HTTP.get("/ontologies/#{ontology_acronym}/properties/#{CGI.escape(property_id)}/label")
+  # Nil when the lookup fails, so the row falls back to the URI's last segment
+  # instead of failing the page. Error responses and failures are not cached
+  # (nil + skip_nil); a property with no label is cached as "".
+  def property_label(uri)
+    key = ['property_label', @acronym, @submission_id, uri]
+    Rails.cache.fetch(key, expires_in: PROPERTY_LABEL_TTL, skip_nil: true) do
+      response = LinkedData::Client::HTTP.get("/ontologies/#{@acronym}/properties/#{CGI.escape(uri)}/label")
       next nil if response.respond_to?(:errors) && response.errors.present?
 
       response.label || ''
     end
+  rescue StandardError => e
+    Rails.logger.warn("Property label lookup failed for #{uri} in #{@acronym}: #{e.message.lines.first&.strip}")
+    nil
   end
 
   def exclude_relation?(relation_to_check, ontology = nil)
