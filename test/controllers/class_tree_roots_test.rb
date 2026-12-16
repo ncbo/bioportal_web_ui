@@ -56,6 +56,23 @@ class ClassTreeRootsTest < ActiveSupport::TestCase
     assert_equal @structural, tree
   end
 
+  test 'the selected concept scheme filters the single-path tree' do
+    show_selected_class(concept_schemes: 'http://example.org/scheme1')
+
+    assert_equal 'http://example.org/scheme1', @tree_params[:concept_schemes]
+  end
+
+  test 'the selected concept scheme filters the structural roots' do
+    roots_params = nil
+    ontology_explorer = Object.new
+    ontology_explorer.define_singleton_method(:roots) { |params| roots_params = params; @structural }
+    @controller.instance_variable_set(:@ontology, Struct.new(:explore).new(ontology_explorer))
+
+    @controller.tree_root_set(nil, 'en', full: true, concept_schemes: 'http://example.org/scheme1')
+
+    assert_equal 'http://example.org/scheme1', roots_params[:concept_schemes]
+  end
+
   test 'adding missing roots does not alter resolved root objects' do
     original_children = @declared.map(&:children)
     show_selected_class
@@ -87,7 +104,11 @@ class ClassTreeRootsTest < ActiveSupport::TestCase
     helpers.define_singleton_method(:request_lang) { |_| 'en' }
     selected_explorer = Object.new
     structural = @structural
-    selected_explorer.define_singleton_method(:tree) { |*| structural }
+    test = self
+    selected_explorer.define_singleton_method(:tree) do |params|
+      test.instance_variable_set(:@tree_params, params)
+      structural
+    end
     @controller.instance_variable_set(:@ontology, ontology)
 
     @controller.stub(:helpers, helpers) do
