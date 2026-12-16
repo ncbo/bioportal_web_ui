@@ -385,11 +385,13 @@ class ApplicationController < ActionController::Base
       # unless the "Show full hierarchy" toggle (tree_roots=full) asks for the
       # structural roots. See tree_root_set.
       show_full_hierarchy = params[:tree_roots].to_s == 'full'
+      # SKOS scheme picker selection; the API filters roots and /tree by it.
+      schemes = params[:concept_schemes].presence
 
       if ignore_concept_param
         # get the top level nodes for the root
         # TODO_REV: Support views? Replace old view call: @ontology.top_level_classes(view)
-        roots = tree_root_set(submission, lang, full: show_full_hierarchy)
+        roots = tree_root_set(submission, lang, full: show_full_hierarchy, concept_schemes: schemes)
 
         if roots.nil? || roots.empty?
           Log.add :debug, "Missing roots for #{@ontology.acronym}"
@@ -435,10 +437,12 @@ class ApplicationController < ActionController::Base
         roots = nil
         rootNode = nil
         if params[:tree_mode].to_s == 'paths'
-          roots = tree_root_set(submission, lang, full: show_full_hierarchy, declared: declared)
+          roots = tree_root_set(submission, lang, full: show_full_hierarchy, declared: declared,
+                                concept_schemes: schemes)
           rootNode = paths_to_root_tree(@concept, lang, roots)
         end
-        rootNode ||= @concept.explore.tree(include: "prefLabel,hasChildren,obsolete", lang: lang)
+        rootNode ||= @concept.explore.tree(include: "prefLabel,hasChildren,obsolete", concept_schemes: schemes,
+                                           lang: lang)
 
         # When the ontology declares its own roots (and the full-hierarchy toggle is
         # off), re-root the /tree result at those declared roots so the tree starts
@@ -452,7 +456,8 @@ class ApplicationController < ActionController::Base
         end
 
         if rootNode.nil? || rootNode.empty?
-          roots ||= tree_root_set(submission, lang, full: show_full_hierarchy, declared: declared)
+          roots ||= tree_root_set(submission, lang, full: show_full_hierarchy, declared: declared,
+                                  concept_schemes: schemes)
 
           if roots.nil? || roots.empty?
             Log.add :debug, "Missing roots for #{@ontology.acronym}"
@@ -487,11 +492,11 @@ class ApplicationController < ActionController::Base
   #
   # Pass `declared:` when the declared roots have already been resolved for this
   # request (they cost one API call each) to avoid resolving them a second time.
-  def tree_root_set(submission, lang, full: false, declared: nil)
+  def tree_root_set(submission, lang, full: false, declared: nil, concept_schemes: nil)
     declared = declared_root_classes(submission, lang) if declared.nil? && !full
     return declared if !full && declared.present?
 
-    @ontology.explore.roots(lang: lang)
+    @ontology.explore.roots(concept_schemes: concept_schemes, lang: lang)
   end
 
   # Resolve the ontology's IAO:0000700 declared root terms (a list of class IRIs on
@@ -634,7 +639,7 @@ class ApplicationController < ActionController::Base
 
     paths = begin
               LinkedData::Client::HTTP.get("#{self_link}/paths_to_root",
-                                           include: 'prefLabel,hasChildren', lang: lang)
+                                           include: 'prefLabel,hasChildren,obsolete', lang: lang)
             rescue Exception => e
               # The API client raises bare Exception for HTTP 5xx responses.
               # Handle those as well as ordinary errors, but propagate exits,
