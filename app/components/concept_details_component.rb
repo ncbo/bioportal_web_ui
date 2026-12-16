@@ -5,13 +5,21 @@ class ConceptDetailsComponent < ViewComponent::Base
   include OntologiesHelper
   include MultiLanguagesHelper
 
+  # How long a property's label is cached. The API's /properties/:id/label
+  # response has no Last-Modified header, so the API client never caches it, and
+  # a class page would otherwise make one API call per property row. The cache
+  # key includes the submission, so a new submission's labels are fetched fresh.
+  PROPERTY_LABEL_TTL = 1.day
+
   renders_one :header, TableComponent
   renders_many :sections, TableRowComponent
 
   attr_reader :concept_properties
 
-  def initialize(id:, acronym:, concept_id: nil, properties: nil, top_keys: [], bottom_keys: [], exclude_keys: [])
+  def initialize(id:, acronym:, concept_id: nil, properties: nil, top_keys: [], bottom_keys: [], exclude_keys: [],
+                 submission_id: nil)
     @acronym = acronym
+    @submission_id = submission_id
     @properties = properties
     @top_keys = top_keys
     @bottom_keys = bottom_keys
@@ -133,7 +141,7 @@ class ConceptDetailsComponent < ViewComponent::Base
       k ||= key
       label = key
       if k.to_s.start_with?("http")
-        label = LinkedData::Client::HTTP.get("/ontologies/#{ontology_acronym}/properties/#{CGI.escape(k)}/label").label
+        label = property_label(k)
         if label.nil? || label.empty?
           k = k.gsub(/.*#/, '') # greedy regex replace everything up to last '#'
           k = k.gsub(/.*\//, '') # greedy regex replace everything up to last '/'
@@ -156,6 +164,22 @@ class ConceptDetailsComponent < ViewComponent::Base
       properties_data[label] = data
     end
     properties_data
+  end
+
+  # Nil when the lookup fails, so the row falls back to the URI's last segment
+  # instead of failing the page. Error responses and failures are not cached
+  # (nil + skip_nil); a property with no label is cached as "".
+  def property_label(uri)
+    key = ['property_label', @acronym, @submission_id, uri]
+    Rails.cache.fetch(key, expires_in: PROPERTY_LABEL_TTL, skip_nil: true) do
+      response = LinkedData::Client::HTTP.get("/ontologies/#{@acronym}/properties/#{CGI.escape(uri)}/label")
+      next nil if response.respond_to?(:errors) && response.errors.present?
+
+      response.label || ''
+    end
+  rescue StandardError => e
+    Rails.logger.warn("Property label lookup failed for #{uri} in #{@acronym}: #{e.message.lines.first&.strip}")
+    nil
   end
 
   def exclude_relation?(relation_to_check, ontology = nil)
