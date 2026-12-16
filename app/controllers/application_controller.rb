@@ -29,6 +29,7 @@ class ApplicationController < ActionController::Base
   EXPIRY_RECENT_MAPPINGS = 60 * 60     #  1:00 hours
   EXPIRY_ONTOLOGY_SIMPLIFIED = 60 * 1  #  0:01 minute
   EXPIRY_ENTITY_GRAPH = 60 * 60        #  1:00 hours (invalidates a class's cached graph after a re-upload)
+  EXPIRY_PROPERTY_LABEL = 60 * 60 * 24 # 24:00 hours (keyed by submission, so a new submission gets fresh labels)
 
   RETRY_LIMIT = 1
 

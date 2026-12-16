@@ -4,7 +4,7 @@
     - if change_requests_enabled?(@ontology.acronym)
       = render 'ontologies/add_proposal'
   %div
-    = render ConceptDetailsComponent.new(id:'concept-details', acronym: @ontology.acronym, concept_id: @concept.id,
+    = render ConceptDetailsComponent.new(id:'concept-details', acronym: @ontology.acronym, submission_id: @submission&.id, concept_id: @concept.id,
                   properties: @concept.properties,
                   top_keys: %w[description comment label prefLabel altLabel],
                   bottom_keys: %w[disjoint subclass is_a has_part],

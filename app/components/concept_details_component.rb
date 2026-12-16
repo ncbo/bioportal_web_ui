@@ -10,8 +10,10 @@ class ConceptDetailsComponent < ViewComponent::Base
 
   attr_reader :concept_properties
 
-  def initialize(id:, acronym:, concept_id: nil, properties: nil, top_keys: [], bottom_keys: [], exclude_keys: [])
+  def initialize(id:, acronym:, concept_id: nil, properties: nil, top_keys: [], bottom_keys: [], exclude_keys: [],
+                 submission_id: nil)
     @acronym = acronym
+    @submission_id = submission_id
     @properties = properties
     @top_keys = top_keys
     @bottom_keys = bottom_keys
@@ -158,13 +160,15 @@ class ConceptDetailsComponent < ViewComponent::Base
     properties_data
   end
 
-  # Property labels are the same for every class in an ontology, but the API's
+  # Property labels are the same for every class in a submission, but the API's
   # /properties/:id/label response has no Last-Modified header, so the API
   # client never caches it. Without this, every class page made one API call
-  # per property row (17 for a SNOMEDCT class). Error responses are not cached
-  # (nil + skip_nil); a property with no label is cached as "".
+  # per property row (17 for a SNOMEDCT class). The key includes the submission,
+  # so a new submission's labels are fetched fresh. Error responses are not
+  # cached (nil + skip_nil); a property with no label is cached as "".
   def property_label(ontology_acronym, property_id)
-    Rails.cache.fetch(['property_label', ontology_acronym, property_id], expires_in: 1.day, skip_nil: true) do
+    key = ['property_label', ontology_acronym, @submission_id, property_id]
+    Rails.cache.fetch(key, expires_in: ApplicationController::EXPIRY_PROPERTY_LABEL, skip_nil: true) do
       response = LinkedData::Client::HTTP.get("/ontologies/#{ontology_acronym}/properties/#{CGI.escape(property_id)}/label")
       next nil if response.respond_to?(:errors) && response.errors.present?
 

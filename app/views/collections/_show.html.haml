@@ -1,5 +1,5 @@
 = ontology_object_details_component(frame_id: "collection", ontology_id:  @ontology.acronym, objects_title:  "collections", object: @collection) do
-  = render ConceptDetailsComponent.new(id:'collection-label', acronym: @ontology.acronym, concept_id: @collection.id,
+  = render ConceptDetailsComponent.new(id:'collection-label', acronym: @ontology.acronym, submission_id: @submission&.id, concept_id: @collection.id,
                       properties: @collection.properties,
                       top_keys: %w[created modified comment note],
                       bottom_keys: [],
