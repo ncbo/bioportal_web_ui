@@ -89,4 +89,4 @@
             = link_to('Use of Cookies', Rails.configuration.settings.links[:cookies], class: 'nav-link p-0',
                       target: '_blank')
 
-= javascript_include_tag "application"
+= javascript_include_tag "application", "data-turbo-eval": "false"
