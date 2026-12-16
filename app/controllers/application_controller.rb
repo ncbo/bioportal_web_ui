@@ -352,7 +352,10 @@ class ApplicationController < ActionController::Base
     ENV['USE_RECAPTCHA'].present? && ENV['USE_RECAPTCHA'] == 'true'
   end
 
-  def get_class(params, submission)
+  # build_tree: false skips the /tree (and paths_to_root) API calls and leaves @root
+  # unset. The class page passes false because its tree is rendered by a separate
+  # turbo-frame request (concepts#show_tree), which builds the tree itself.
+  def get_class(params, submission, build_tree: true)
     lang = helpers.request_lang(submission)
 
     if @ontology.flat?
@@ -418,6 +421,8 @@ class ApplicationController < ActionController::Base
           Log.add :debug, "Missing class #{@ontology.acronym} / #{params[:conceptid]}"
           not_found
         end
+
+        return @concept unless build_tree
 
         # Create the tree. In "paths" mode we show every location of the class
         # in the hierarchy (all parent paths merged) rather than the single path

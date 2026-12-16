@@ -133,7 +133,7 @@ class ConceptDetailsComponent < ViewComponent::Base
       k ||= key
       label = key
       if k.to_s.start_with?("http")
-        label = LinkedData::Client::HTTP.get("/ontologies/#{ontology_acronym}/properties/#{CGI.escape(k)}/label").label
+        label = property_label(ontology_acronym, k)
         if label.nil? || label.empty?
           k = k.gsub(/.*#/, '') # greedy regex replace everything up to last '#'
           k = k.gsub(/.*\//, '') # greedy regex replace everything up to last '/'
@@ -156,6 +156,20 @@ class ConceptDetailsComponent < ViewComponent::Base
       properties_data[label] = data
     end
     properties_data
+  end
+
+  # Property labels are the same for every class in an ontology, but the API's
+  # /properties/:id/label response has no Last-Modified header, so the API
+  # client never caches it. Without this, every class page made one API call
+  # per property row (17 for a SNOMEDCT class). Error responses are not cached
+  # (nil + skip_nil); a property with no label is cached as "".
+  def property_label(ontology_acronym, property_id)
+    Rails.cache.fetch(['property_label', ontology_acronym, property_id], expires_in: 1.day, skip_nil: true) do
+      response = LinkedData::Client::HTTP.get("/ontologies/#{ontology_acronym}/properties/#{CGI.escape(property_id)}/label")
+      next nil if response.respond_to?(:errors) && response.errors.present?
+
+      response.label || ''
+    end
   end
 
   def exclude_relation?(relation_to_check, ontology = nil)
