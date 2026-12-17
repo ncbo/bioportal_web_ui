@@ -1,6 +1,6 @@
 GIT
   remote: https://github.com/ncbo/ontologies_api_ruby_client.git
-  revision: 39278d18c3cb35c39efeb0541fb6bca0bd93d669
+  revision: 566915e20e8196102acc8f944fe2e52f1661c23f
   branch: perf/persistent-connections
   specs:
     ontologies_api_client (2.9.3)
