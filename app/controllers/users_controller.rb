@@ -56,7 +56,8 @@ class UsersController < ApplicationController
     @user = LinkedData::Client::Models::User.new(values: user_params)
 
     if @errors.empty?
-      @user_saved = @user.save
+      # Skip refreshing the cached full user list: it re-fetches every user.
+      @user_saved = @user.save(cache_refresh_all: false)
       if response_error?(@user_saved)
         @errors = response_errors(@user_saved)
         # @errors = {acronym: "Username already exists, please use another"} if @user_saved.status == 409
@@ -121,7 +122,7 @@ class UsersController < ApplicationController
     custom_ontologies = params[:ontology] ? params[:ontology][:ontologyId] : []
     custom_ontologies.reject!(&:blank?)
     @user.update_from_params(customOntology: custom_ontologies)
-    response = @user.update
+    response = @user.update(cache_refresh_all: false)
 
     if response.success?
       updated_user = LinkedData::Client::Models::User.get(@user.id, include: 'customOntology')
