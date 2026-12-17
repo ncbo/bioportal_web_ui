@@ -101,3 +101,25 @@ class UsersControllerSearchTest < ActionDispatch::IntegrationTest
   end
 
 end
+
+class UsersControllerCreateTest < ActionDispatch::IntegrationTest
+  # A user save by default refreshes the cached full user list, which fetches
+  # every account (~22k) and added ~16 s to sign-up. Nothing reads that list.
+  test 'sign-up saves without refreshing the full user list' do
+    new_user = OpenStruct.new(username: 'newuser', password: 'secret123')
+    def new_user.save(options = {})
+      self.save_options = options
+      OpenStruct.new(errors: nil)
+    end
+
+    LinkedData::Client::Models::User.stub(:new, new_user) do
+      LinkedData::Client::Models::User.stub(:authenticate, OpenStruct.new(username: 'newuser')) do
+        post users_url, params: { user: { username: 'newuser', email: 'newuser@example.com',
+                                          password: 'secret123', password_confirmation: 'secret123' } }
+      end
+    end
+
+    assert_redirected_to user_path('newuser')
+    assert_equal({ cache_refresh_all: false }, new_user.save_options)
+  end
+end

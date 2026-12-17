@@ -8,7 +8,7 @@ class VirtualApplianceController < ApplicationController
   end
 
   def create
-    user = LinkedData::Client::Models::User.find_by_username(params[:appliance_user][:user_id]).first
+    user = find_user_by_username(params[:appliance_user][:user_id])
 
     if user.nil?
       flash[:error] = "Problem adding account <strong>#{params[:appliance_user][:user_id]}</strong>: account does not exist".html_safe

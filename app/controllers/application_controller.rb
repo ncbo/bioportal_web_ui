@@ -231,6 +231,17 @@ class ApplicationController < ActionController::Base
     !response_success?(response)
   end
 
+  # Looks up one account by username (nil if there is none). Goes straight to
+  # /users/:username instead of filtering the cached list of every user, which
+  # is slow to fetch and misses accounts created since it was cached.
+  def find_user_by_username(username)
+    return nil if username.blank?
+
+    user = LinkedData::Client::Models::User.get(CGI.escape(username),
+                                                include: LinkedData::Client::Models::User.attributes)
+    user unless user.nil? || response_error?(user)
+  end
+
   def struct_to_hash(struct)
     hash = {}
     struct.members.each do |attr|

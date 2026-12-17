@@ -46,7 +46,7 @@ class LoginController < ApplicationController
     end
 
     user = params[:username]
-    new_user = LinkedData::Client::Models::User.find_by_username(user).first
+    new_user = find_user_by_username(user)
 
     if new_user
       session[:admin_user] = session[:user]
