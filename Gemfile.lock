@@ -1,15 +1,14 @@
 GIT
   remote: https://github.com/ncbo/ontologies_api_ruby_client.git
-  revision: 5eea39ff3896b634f3b78e17751dba3f0ca96bd1
+  revision: 566915e20e8196102acc8f944fe2e52f1661c23f
   branch: perf/persistent-connections
   specs:
     ontologies_api_client (2.9.3)
       activesupport (= 8.0.3)
       addressable (~> 2.8)
-      excon
       faraday
-      faraday-excon
       faraday-multipart
+      faraday-net_http_persistent (~> 2.3)
       faraday-retry (~> 2.0)
       lz4_flex (~> 1.1.2)
       multi_json
@@ -169,20 +168,18 @@ GEM
     erb (6.0.2)
     erubi (1.13.1)
     erubis (2.7.0)
-    excon (1.3.1)
-      logger
     execjs (2.10.0)
     faraday (2.14.0)
       faraday-net_http (>= 2.0, < 3.5)
       json
       logger
-    faraday-excon (2.4.0)
-      excon (>= 1.0.0)
-      faraday (>= 2.11.0, < 3)
     faraday-multipart (1.1.1)
       multipart-post (~> 2.0)
     faraday-net_http (3.4.2)
       net-http (~> 0.5)
+    faraday-net_http_persistent (2.3.1)
+      faraday (~> 2.5)
+      net-http-persistent (>= 4.0.4, < 5)
     faraday-retry (2.4.0)
       faraday (~> 2.0)
     ffi (1.17.4)
@@ -323,6 +320,8 @@ GEM
       time
     net-http (0.8.0)
       uri (>= 0.11.1)
+    net-http-persistent (4.0.8)
+      connection_pool (>= 2.2.4, < 4)
     net-imap (0.5.12)
       date
       net-protocol
