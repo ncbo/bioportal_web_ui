@@ -35,23 +35,21 @@ class ConceptsController < ApplicationController
   end
 
   def index
+    not_found unless turbo_frame_request?
+
     # Handle multiple methods of passing concept ids
     params[:id] = params[:id] ? params[:id] : params[:conceptid]
-
-    if params[:id].nil? || params[:id].empty?
-      render :text => t('concepts.error_valid_concept')
-      return
-    end
+    concept_id = params.expect(:id)
 
     @submission = LinkedData::Client::Models::Ontology.explore(params[:ontology])
                                                       .latest_submission
                                                       .get(include: 'uriRegexPattern,preferredNamespaceUri')
-    @schemes = params[:concept_schemes].split(',')
+    @schemes = params[:concept_schemes].to_s.split(',')
 
-    @concept = LinkedData::Client::Models::Class.new(values: { id: params[:id] })
+    @concept = LinkedData::Client::Models::Class.new(values: { id: concept_id })
 
     @concept.children = LinkedData::Client::Models::Ontology.explore(params[:ontology])
-                                                            .classes(params[:id])
+                                                            .classes(concept_id)
                                                             .children
                                                             .get(pagesize: 750, concept_schemes: Array(@schemes).join(','), language: request_lang, display: 'prefLabel,obsolete,hasChildren').collection || []
     render turbo_stream: [
