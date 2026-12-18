@@ -28,9 +28,6 @@ Rails.application.routes.draw do
     get ':ontology/concepts' => 'concepts#index'
     get ':ontology/concepts/show', to: 'concepts#show'
 
-    get ':ontology/instances', to: 'instances#index'
-    get ':ontology/instances/show', to: 'instances#show'
-
     get ':ontology/properties', to: 'properties#index'
     get ':ontology/properties/show', to: 'properties#show'
 
