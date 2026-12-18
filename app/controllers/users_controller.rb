@@ -139,6 +139,10 @@ class UsersController < ApplicationController
 
   private
 
+  def path_format_supported?(format)
+    (action_name == 'search' && format == 'json') || (action_name == 'index' && format == 'xml')
+  end
+
   def user_params
     p = params.require(:user).permit(:firstName, :lastName, :username, :email, :password, :password_confirmation,
                                      :admin, :githubId, :orcidId)

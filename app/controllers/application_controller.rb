@@ -41,6 +41,9 @@ class ApplicationController < ActionController::Base
   # See ActionController::RequestForgeryProtection for details
   protect_from_forgery
 
+  rescue_from ActionView::MissingTemplate, with: :missing_template_for_format
+
+  before_action :reject_unsupported_path_format
   before_action :set_global_thread_values, :domain_ontology_set, :clean_empty_strings_from_params_arrays,
                 :init_trial_license, :remove_legacy_cookie_consent
 
@@ -111,6 +114,28 @@ class ApplicationController < ActionController::Base
     end
 
     raise ActiveRecord::RecordNotFound.new(message || t('application.not_found_message'))
+  end
+
+  # Pages are HTML. A path suffix such as /ontologies.json or /ontologies/CL.xml
+  # would otherwise run the whole action before failing to find a template.
+  # Controllers that do serve a suffix declare it in path_format_supported?.
+  def reject_unsupported_path_format
+    format = request.path_parameters[:format]
+    return if format.nil? || format == 'html' || path_format_supported?(format)
+
+    raise ActiveRecord::RecordNotFound, t('application.not_found_message')
+  end
+
+  def path_format_supported?(_format)
+    false
+  end
+
+  # A page asked for in a format it has no template for (via Accept) is a 404;
+  # a missing HTML template is a bug and stays a 500.
+  def missing_template_for_format(exception)
+    raise exception if request.formats.any? { |f| f.html? || f == Mime::ALL }
+
+    raise ActiveRecord::RecordNotFound, t('application.not_found_message')
   end
 
   NOTIFICATION_TYPES = { :notes => "CREATE_NOTE_NOTIFICATION", :all => "ALL_NOTIFICATION" }

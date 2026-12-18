@@ -1,7 +1,7 @@
 class ErrorsController < ApplicationController
   layout :determine_layout
 
-  skip_before_action :domain_ontology_set, :init_trial_license
+  skip_before_action :reject_unsupported_path_format, :domain_ontology_set, :init_trial_license
   before_action :set_error_page_defaults
 
   def forbidden
