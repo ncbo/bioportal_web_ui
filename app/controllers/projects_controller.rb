@@ -3,6 +3,8 @@
 class ProjectsController < ApplicationController
   layout :determine_layout
 
+  before_action :set_project, only: %i[show edit update destroy]
+
   def index
     @projects = LinkedData::Client::Models::Project.all
     @projects.reject! { |p| p.name.nil? }
@@ -17,15 +19,12 @@ class ProjectsController < ApplicationController
   end
 
   def show
-    @project = LinkedData::Client::Models::Project.get(params[:id])
-    not_found if @project.nil? || (@project.errors && @project.status == 404)
-    @ontologies_used = []
-    onts_used = @project.ontologyUsed
-    onts_used.each do |ont_used|
+    # Ontologies the API can't return (removed or private) are left out.
+    @ontologies_used = Array(@project.ontologyUsed).filter_map do |ont_used|
       ont = LinkedData::Client::Models::Ontology.get(ont_used, include: 'name,acronym')
-      @ontologies_used << Hash['name', ont.name, 'acronym', ont.acronym] unless ont.nil?
+      { 'name' => ont.name, 'acronym' => ont.acronym } unless ont.nil? || response_error?(ont)
     end
-    @ontologies_used.sort_by! { |o| o['name'].downcase }
+    @ontologies_used.sort_by! { |o| o['name'].to_s.downcase }
   end
 
   def new
@@ -37,7 +36,6 @@ class ProjectsController < ApplicationController
   end
 
   def edit
-    @project = LinkedData::Client::Models::Project.get(params[:id])
     @usedOntologies = @project.ontologyUsed || []
     @ontologies = LinkedData::Client::Models::Ontology.all
   end
@@ -66,7 +64,6 @@ class ProjectsController < ApplicationController
   end
 
   def update
-    @project = LinkedData::Client::Models::Project.get(params[:id])
     @project.update_from_params(project_params)
     error_response = @project.update(cache_refresh_all: false)
     if response_error?(error_response)
@@ -81,7 +78,6 @@ class ProjectsController < ApplicationController
   end
 
   def destroy
-    @project = LinkedData::Client::Models::Project.get(params[:id])
     error_response = @project.delete
     if response_error?(error_response)
       @errors = response_errors(error_response)
@@ -100,6 +96,12 @@ class ProjectsController < ApplicationController
   end
 
   private
+
+  # Some project acronyms contain spaces, which are not valid in a URI.
+  def set_project
+    @project = LinkedData::Client::Models::Project.get(CGI.escape(params[:id]))
+    not_found if @project.nil? || response_error?(@project)
+  end
 
   def project_params
     p = params.require(:project).permit(:name, :acronym, :institution, :contacts, { creator: [] }, :homePage,
