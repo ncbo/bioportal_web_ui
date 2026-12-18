@@ -1,4 +1,4 @@
-- visualization_params = {ontology: @ontology.acronym, class: @ontology.explore.classes['collection'].first.id, apikey: 'YOUR_API_KEY'}
+- visualization_params = {ontology: @ontology.acronym, class: @sample_class.id, apikey: 'YOUR_API_KEY'}
 - visualization_url = "#{request.base_url}/widgets/visualization?#{visualization_params.to_query}"
 - iframe_code = "<iframe src=\"#{h visualization_url}\" title=\"Ontology visualization\" width=\"100%\" height=\"350\" style=\"border: 0;\"></iframe>"
 

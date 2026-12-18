@@ -47,16 +47,17 @@
             Example 3 (get the preferred name for a class)
             %br/
             %input{:class => "bp_form_complete-#{CGI.escape(@ontology.acronym).sub('-', '%2d')}-name", :name => "c", :size => "100", :type => "text"}/
-        %tr
-          %td
-            %div.card
-              %div.card-body
-                %h5.card-title Visualization
-                %p.card-text Display a visualization for a given class in #{@ontology.acronym}
-                %button.btn.btn-info{type: "button", data: {bs_toggle: "modal", bs_target: "#widget_visualization_code"}} Get code
-          %td
-            #bp_vis_container
-              <iframe frameborder="0" src="/widgets/visualization?ontology=#{@ontology.acronym}&class=#{CGI.escape(@ontology.explore.classes["collection"].first.id)}&apikey=#{$APIKEY}" width="100%" height="350"></iframe>
+        - if @sample_class
+          %tr
+            %td
+              %div.card
+                %div.card-body
+                  %h5.card-title Visualization
+                  %p.card-text Display a visualization for a given class in #{@ontology.acronym}
+                  %button.btn.btn-info{type: "button", data: {bs_toggle: "modal", bs_target: "#widget_visualization_code"}} Get code
+            %td
+              #bp_vis_container
+                <iframe frameborder="0" src="/widgets/visualization?ontology=#{@ontology.acronym}&class=#{CGI.escape(@sample_class.id)}&apikey=#{$APIKEY}" width="100%" height="350"></iframe>
         - unless @ontology.flat?
           %tr
             %td
@@ -87,8 +88,9 @@
       = render layout: "ontologies/widget_code_modal", locals: {id: "widget_form_code", title: "Form Autocomplete — Get code"} do
         = render "ontologies/widgets/form_instructions"
 
-      = render layout: "ontologies/widget_code_modal", locals: {id: "widget_visualization_code", title: "Visualization — Get code"} do
-        = render "ontologies/widgets/visualization_instructions"
+      - if @sample_class
+        = render layout: "ontologies/widget_code_modal", locals: {id: "widget_visualization_code", title: "Visualization — Get code"} do
+          = render "ontologies/widgets/visualization_instructions"
 
       - unless @ontology.flat?
         = render layout: "ontologies/widget_code_modal", locals: {id: "widget_tree_code", title: "Tree Widget — Get code"} do
