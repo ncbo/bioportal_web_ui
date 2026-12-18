@@ -126,7 +126,7 @@ class ConceptsController < ApplicationController
         @last_date = Date.parse(@last_date)
       end
 
-      @page = @ontology.explore.classes(params)
+      @page = found_or_not_found!(@ontology.explore.classes(params))
       @concepts = filter_concept_with_no_date(@page.collection)
       @concepts_year_month = concepts_to_years_months(@concepts)
 

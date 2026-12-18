@@ -54,14 +54,23 @@ class ClassNotFoundTest < ActionDispatch::IntegrationTest
     assert_response :bad_request
   end
 
+  test 'date-sorted class list returns 404 when the API rejects the page' do
+    with_ontology(flat: false, single_class: nil, classes: OpenStruct.new(errors: ['page must be an integer'], status: 400)) do
+      get '/ajax/classes/date_sorted_list?ontology=HCPCS&page=abc&lang=en', headers: { 'Accept' => 'text/html' }
+    end
+
+    assert_response :not_found
+  end
+
   private
 
-  def with_ontology(flat:, single_class:, &block)
+  def with_ontology(flat:, single_class:, classes: nil, &block)
     submission = OpenStruct.new(submissionId: 1, submissionStatus: ['RDF'], hasOntologyLanguage: 'OWL')
     explorer = Object.new
     explorer.define_singleton_method(:submissions) { |*| [submission] }
     explorer.define_singleton_method(:latest_submission) { |*| submission }
     explorer.define_singleton_method(:single_class) { |*| single_class }
+    explorer.define_singleton_method(:classes) { |*| classes }
     ontology = OpenStruct.new(acronym: 'HCPCS', id: 'https://data.example.org/ontologies/HCPCS', explore: explorer)
     ontology.define_singleton_method(:flat?) { flat }
 
