@@ -107,9 +107,10 @@ class AnnotatorplusController < ApplicationController
   def get_semantic_types
     semantic_types = {}
     sty_ont = LinkedData::Client::Models::Ontology.find_by_acronym('STY').first
-    return semantic_types if sty_ont.nil?
+    return semantic_types if sty_ont.nil? || response_error?(sty_ont)
     # The first 500 items should be more than sufficient to get all semantic types.
     sty_classes = sty_ont.explore.classes({'pagesize'=>500, include: 'prefLabel'})
+    return semantic_types if response_error?(sty_classes)
     sty_classes.collection.each do |cls|
       code = cls.id.split("/").last
       semantic_types[ code ] = cls.prefLabel
