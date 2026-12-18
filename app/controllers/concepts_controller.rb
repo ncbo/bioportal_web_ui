@@ -48,10 +48,10 @@ class ConceptsController < ApplicationController
     # Handle multiple methods of passing concept ids
     params[:id] = params[:id] ? params[:id] : params[:conceptid]
 
-    if params[:id].nil? || params[:id].empty?
-      render :text => t('concepts.error_valid_concept')
-      return
-    end
+    # Only the concept tree calls this, and it always sends a concept id and
+    # concept_schemes. Class links from the tree replaced in v8.3.0 used this
+    # URL without concept_schemes.
+    return not_found if params[:id].blank? || !params[:concept_schemes].is_a?(String)
 
     @submission = LinkedData::Client::Models::Ontology.explore(params[:ontology])
                                                       .latest_submission
