@@ -5,7 +5,7 @@ Rails.application.routes.draw do
 
   resources :notes, constraints: { id: /.+/ }
 
-  resources :projects, constraints: { id: /[^\/]+/ }
+  resources :projects, constraints: { id: /[^\/]+/ }, format: false
 
   resources :users, path: :accounts, constraints: { id: /[\d\w\.\-\%\+\@ ]+/ } do
     collection do
@@ -24,7 +24,7 @@ Rails.application.routes.draw do
 
   resources :concepts
 
-  scope :ontologies do
+  scope :ontologies, format: false do
     get ':ontology/concepts' => 'concepts#index'
     get ':ontology/concepts/show', to: 'concepts#show'
 
@@ -44,13 +44,13 @@ Rails.application.routes.draw do
   get 'ontologies/:ontology_id/concepts', to: 'concepts#show_concept'
 
   # Ontologies
-  resources :ontologies, except: [:destroy] do
+  resources :ontologies, except: [:destroy], format: false do
     resources :submissions, constraints: { id: /\d+/ } do
       get :edit_properties, on: :member
     end
   end
 
-  resources :ontologies, param: :acronym do
+  resources :ontologies, param: :acronym, format: false do
     member do
       get 'admin', to: 'ontologies#admin', as: :admin
       get :submission_log # /ontologies/:acronym/submission_log
@@ -60,7 +60,7 @@ Rails.application.routes.draw do
     end
   end
 
-  resources :login
+  resources :login, format: false
 
   resources :admin, only: [:index]
 
@@ -103,12 +103,12 @@ Rails.application.routes.draw do
   # Robots.txt
   get '/robots.txt' => 'robots#index'
 
-  get '/ontologies/success/:id' => 'ontologies#submit_success'
-  match '/ontologies/:acronym' => 'ontologies#update', via: [:get, :post]
-  match '/ontologies/:acronym/submissions/:id' => 'submissions#update', via: [:get, :post], constraints: { id: /\d+/ }
+  get '/ontologies/success/:id' => 'ontologies#submit_success', format: false
+  match '/ontologies/:acronym' => 'ontologies#update', via: [:get, :post], format: false
+  match '/ontologies/:acronym/submissions/:id' => 'submissions#update', via: [:get, :post], constraints: { id: /\d+/ }, format: false
 
-  get '/ontologies/:ontology_id/submissions/new' => 'submissions#new', :ontology_id => /.+/
-  match '/ontologies/:ontology_id/submissions' => 'submissions#create', :ontology_id => /.+/, via: [:get, :post]
+  get '/ontologies/:ontology_id/submissions/new' => 'submissions#new', :ontology_id => /.+/, format: false
+  match '/ontologies/:ontology_id/submissions' => 'submissions#create', :ontology_id => /.+/, via: [:get, :post], format: false
   get '/ontologies/:acronym/classes/:purl_conceptid', to: 'ontologies#show', constraints: { purl_conceptid: /[^\/]+/ }
   get '/ontologies/:acronym/:purl_conceptid', to: 'ontologies#show', constraints: { purl_conceptid: /[^\/]+/ }
 
