@@ -80,7 +80,6 @@ Rails.application.routes.draw do
 
   # Top-level pages
   match '/feedback', to: 'home#feedback', via: [:get, :post]
-  get '/help' => 'home#help'
   get '/site_config' => 'home#site_config'
   get '/validate_ontology_file' => 'home#validate_ontology_file_show'
   match '/validate_ontology_file' => 'home#validate_ontology_file', via: [:get, :post]

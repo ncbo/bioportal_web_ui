@@ -36,12 +36,6 @@ class HomeController < ApplicationController
     render partial: "layouts/#{partial}"
   end
 
-  def help
-    # Show the header/footer or not
-    layout = params[:pop].eql?('true') ? 'popup' : 'ontology'
-    render layout: layout
-  end
-
   def all_resources
     @conceptid = params[:conceptid]
     @ontologyid = params[:ontologyid]
