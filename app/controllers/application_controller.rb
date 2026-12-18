@@ -54,6 +54,29 @@ class ApplicationController < ActionController::Base
           t('application.ontology_forbidden', acronym: ontology_acronym)
   end
 
+  # find_by_acronym returns [error object], not [], for an unknown acronym.
+  def find_ontology!(acronym, options = {})
+    ontology_not_found(acronym) unless acronym.is_a?(String) && acronym.present?
+
+    ontology = LinkedData::Client::Models::Ontology.find_by_acronym(acronym, options).first
+    ontology_not_found(acronym) if ontology.nil?
+    return ontology unless response_error?(ontology)
+
+    case ontology.status.to_i
+    when 403 then ontology_forbidden(acronym)
+    when 401 then raise UpstreamAuthenticationError, "REST API authentication failed while retrieving ontology #{acronym}"
+    else ontology_not_found(acronym)
+    end
+  end
+
+  def find_class!(ontology, id, options = {})
+    not_found if id.blank?
+
+    cls = ontology.explore.single_class(options, id)
+    not_found if cls.nil? || response_error?(cls)
+    cls
+  end
+
   def submission_metadata
     @metadata ||= helpers.submission_metadata
   end
@@ -365,7 +388,7 @@ class ApplicationController < ActionController::Base
         @concept.children = []
       else
         # Display only the requested class in the tree
-        @concept = @ontology.explore.single_class({full: true, lang: lang}, params[:conceptid])
+        @concept = find_class!(@ontology, params[:conceptid], full: true, lang: lang)
         @concept.children = []
       end
       @root = LinkedData::Client::Models::Class.new
@@ -408,11 +431,7 @@ class ApplicationController < ActionController::Base
         end
       else
         # if the id is coming from a param, use that to get concept
-        @concept = @ontology.explore.single_class({full: true, lang: lang}, params[:conceptid])
-        if @concept.nil? || @concept.errors
-          Log.add :debug, "Missing class #{@ontology.acronym} / #{params[:conceptid]}"
-          not_found
-        end
+        @concept = find_class!(@ontology, params[:conceptid], full: true, lang: lang)
 
         # Create the tree. In "paths" mode we show every location of the class
         # in the hierarchy (all parent paths merged) rather than the single path
