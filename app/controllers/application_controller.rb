@@ -41,12 +41,25 @@ class ApplicationController < ActionController::Base
   # See ActionController::RequestForgeryProtection for details
   protect_from_forgery
 
+  rescue_from ActionView::MissingTemplate, with: :missing_template_for_format
+
+  before_action :reject_unsupported_path_format
   before_action :set_global_thread_values, :domain_ontology_set, :clean_empty_strings_from_params_arrays,
                 :init_trial_license, :remove_legacy_cookie_consent
 
 
   def ontology_not_found(ontology_acronym)
     not_found(t('application.ontology_not_found',acronym: ontology_acronym))
+  end
+
+  # Note that find_by_acronym returns [error object], not [], for an unknown acronym.
+  def found_ontology!(acronym)
+    message = t('application.ontology_not_found', acronym: acronym)
+    raise ActiveRecord::RecordNotFound, message unless acronym.is_a?(String) && acronym.present?
+
+    ontology = LinkedData::Client::Models::Ontology.find_by_acronym(acronym).first
+    ontology_forbidden(acronym) if response_error?(ontology) && ontology.status.to_i == 403
+    found_or_not_found!(ontology, message)
   end
 
   def ontology_forbidden(ontology_acronym)
@@ -111,6 +124,36 @@ class ApplicationController < ActionController::Base
     end
 
     raise ActiveRecord::RecordNotFound.new(message || t('application.not_found_message'))
+  end
+
+  # The API client returns nil or an error object instead of raising, so a lookup
+  # the page can't do without goes through here to become a 404.
+  def found_or_not_found!(obj, message = nil)
+    return obj unless obj.nil? || response_error?(obj)
+
+    raise ActiveRecord::RecordNotFound, message || t('application.not_found_message')
+  end
+
+  # Pages are HTML. A path suffix such as /ontologies.json or /ontologies/CL.xml
+  # would otherwise run the whole action before failing to find a template.
+  # Controllers that do serve a suffix declare it in path_format_supported?.
+  def reject_unsupported_path_format
+    format = request.path_parameters[:format]
+    return if format.nil? || format == 'html' || path_format_supported?(format)
+
+    raise ActiveRecord::RecordNotFound, t('application.not_found_message')
+  end
+
+  def path_format_supported?(_format)
+    false
+  end
+
+  # A page asked for in a format it has no template for (via Accept) is a 404;
+  # a missing HTML template is a bug and stays a 500.
+  def missing_template_for_format(exception)
+    raise exception if request.formats.any? { |f| f.html? || f == Mime::ALL }
+
+    raise ActiveRecord::RecordNotFound, t('application.not_found_message')
   end
 
   NOTIFICATION_TYPES = { :notes => "CREATE_NOTE_NOTIFICATION", :all => "ALL_NOTIFICATION" }
@@ -373,7 +416,7 @@ class ApplicationController < ActionController::Base
         @concept.children = []
       else
         # Display only the requested class in the tree
-        @concept = @ontology.explore.single_class({full: true, lang: lang}, params[:conceptid])
+        @concept = found_or_not_found!(@ontology.explore.single_class({full: true, lang: lang}, params[:conceptid]))
         @concept.children = []
       end
       @root = LinkedData::Client::Models::Class.new
@@ -418,11 +461,7 @@ class ApplicationController < ActionController::Base
         end
       else
         # if the id is coming from a param, use that to get concept
-        @concept = @ontology.explore.single_class({full: true, lang: lang}, params[:conceptid])
-        if @concept.nil? || @concept.errors
-          Log.add :debug, "Missing class #{@ontology.acronym} / #{params[:conceptid]}"
-          not_found
-        end
+        @concept = found_or_not_found!(@ontology.explore.single_class({full: true, lang: lang}, params[:conceptid]))
 
         return @concept unless build_tree
 

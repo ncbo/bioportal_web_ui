@@ -152,7 +152,6 @@ en:
       concepts: Concepts
 
   concepts:
-    error_valid_concept: "Error: You must provide a valid concept id"
     missing_roots: Missing roots
     date_sorted_list_error: The Classes/Concepts didn't define <strong>creation</strong> or <strong>modifications</strong> dates with dcterms
     list_error: The Collection didn't define any member

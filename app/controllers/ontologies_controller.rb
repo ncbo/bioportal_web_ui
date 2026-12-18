@@ -518,6 +518,7 @@ class OntologiesController < ApplicationController
   end
 
   def widgets
+    @sample_class = Array(@ontology.explore.classes['collection']).first
     if request.xhr?
       render partial: 'widgets', layout: false
     else
