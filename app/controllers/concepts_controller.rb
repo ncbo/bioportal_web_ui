@@ -104,33 +104,29 @@ class ConceptsController < ApplicationController
   end
 
   def show_date_sorted_list
-    @ontology = LinkedData::Client::Models::Ontology.find_by_acronym(params[:ontology]).first
-    if @ontology.nil?
-      ontology_not_found(params[:ontology])
-    else
-      @submission = @ontology.explore.latest_submission(include: 'uriRegexPattern,preferredNamespaceUri')
-      page = params[:page]
-      @last_date = params[:last_date]
-      auto_click = page.to_s.eql?('1')
-      params = {
-        page: page,
-        sortby: 'modified,created',
-        order: 'desc,desc',
-        display: 'prefLabel,modified,created',
-        language: request_lang
-      }
-      if @last_date
-        params.merge!(last_date: @last_date)
-        @last_date = Date.parse(@last_date)
-      end
-
-      @page = @ontology.explore.classes(params)
-      @concepts = filter_concept_with_no_date(@page.collection)
-      @concepts_year_month = concepts_to_years_months(@concepts)
-
-      render partial: 'concepts/date_sorted_list', locals: { auto_click: auto_click }
+    @ontology = find_ontology!(params[:ontology])
+    @submission = @ontology.explore.latest_submission(include: 'uriRegexPattern,preferredNamespaceUri')
+    page = params[:page]
+    @last_date = params[:last_date]
+    auto_click = page.to_s.eql?('1')
+    params = {
+      page: page,
+      sortby: 'modified,created',
+      order: 'desc,desc',
+      display: 'prefLabel,modified,created',
+      language: request_lang
+    }
+    if @last_date
+      params.merge!(last_date: @last_date)
+      @last_date = Date.parse(@last_date)
     end
 
+    @page = @ontology.explore.classes(params)
+    not_found if response_error?(@page)
+    @concepts = filter_concept_with_no_date(@page.collection)
+    @concepts_year_month = concepts_to_years_months(@concepts)
+
+    render partial: 'concepts/date_sorted_list', locals: { auto_click: auto_click }
   end
 
   def property_tree

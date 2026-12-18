@@ -50,6 +50,22 @@ class ClassNotFoundTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test 'date-sorted class list returns 404 when the API rejects the page' do
+    with_ontology(flat: false, single_class: nil, classes: OpenStruct.new(errors: ['page must be an integer'], status: 400)) do
+      get '/ajax/classes/date_sorted_list?ontology=HCPCS&page=abc&lang=en', headers: { 'Accept' => 'text/html' }
+    end
+
+    assert_response :not_found
+  end
+
+  test 'date-sorted class list for an unknown ontology returns 404' do
+    LinkedData::Client::Models::Ontology.stub(:find_by_acronym, [NOT_FOUND]) do
+      get '/ajax/classes/date_sorted_list?ontology=NOPE&page=1', headers: { 'Accept' => 'text/html' }
+    end
+
+    assert_response :not_found
+  end
+
   test 'class details without an ontology returns 404' do
     get '/ajax/class_details?conceptid=X', headers: { 'Accept' => 'text/html' }
 
