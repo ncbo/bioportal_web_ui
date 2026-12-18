@@ -17,9 +17,10 @@ class LoginController < ApplicationController
 
   # logs in a user
   def create
-    @errors = validate(params[:user])
+    credentials = params.expect(user: [:username, :password])
+    @errors = validate(credentials)
     if @errors.empty?
-      logged_in_user = LinkedData::Client::Models::User.authenticate(params[:user][:username], params[:user][:password])
+      logged_in_user = LinkedData::Client::Models::User.authenticate(credentials[:username], credentials[:password])
       if logged_in_user && !logged_in_user.errors
         login(logged_in_user)
         redirect = '/'
@@ -114,10 +115,10 @@ class LoginController < ApplicationController
   def validate(params)
     errors = []
 
-    if params[:username].empty?
+    if params[:username].to_s.empty?
       errors << 'Please enter an account name'
     end
-    if params[:password].empty?
+    if params[:password].to_s.empty?
       errors << 'Please enter a password'
     end
 

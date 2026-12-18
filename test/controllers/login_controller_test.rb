@@ -91,4 +91,25 @@ class LoginControllerTest < ActionDispatch::IntegrationTest
       assert_redirected_to '/ontologies?p=classes'
     end
   end
+
+  # -- Malformed submissions --
+
+  test 'login without user params returns 400' do
+    post login_index_url
+
+    assert_response :bad_request
+  end
+
+  test 'login with a scalar user param returns 400' do
+    post login_index_url, params: { user: 'testuser' }
+
+    assert_response :bad_request
+  end
+
+  test 'login with a missing password re-renders the form with an error' do
+    post login_index_url, params: { user: { username: 'testuser' } }
+
+    assert_response :success
+    assert_includes response.body, 'Please enter a password'
+  end
 end
