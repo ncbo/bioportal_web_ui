@@ -10,22 +10,15 @@ class ConceptsController < ApplicationController
 
   def show
     params[:id] = params[:id] ? params[:id] : params[:conceptid]
-
-    if params[:id].nil? || params[:id].empty?
-      render :text => t('concepts.error_valid_concept')
-      return
-    end
+    params.require(:id)
 
     # Note that find_by_acronym includes views by default
-    @ontology = LinkedData::Client::Models::Ontology.find_by_acronym(params[:ontology]).first
-    ontology_not_found(params[:ontology]) if @ontology.nil?
+    @ontology = found_ontology!(params[:ontology])
 
     redirect_to(ontology_path(id: params[:ontology], p: 'classes', conceptid: params[:id], lang: request_lang)) and return unless turbo_frame_request?
 
     @submission = get_ontology_submission_ready(@ontology)
-    @concept = @ontology.explore.single_class({ full: true, language: request_lang }, params[:id])
-
-    concept_not_found(params[:id]) if @concept.nil?
+    @concept = found_or_not_found!(@ontology.explore.single_class({ full: true, language: request_lang }, params[:id]))
     @current_purl = @concept.purl if Rails.configuration.settings.purl[:enabled]
     render partial: 'show'
   end
@@ -34,11 +27,8 @@ class ConceptsController < ApplicationController
   # aren't fetched on every class select (only when the tab is opened). Renders the same
   # partial the tab used to embed inline.
   def notes_list
-    @ontology = LinkedData::Client::Models::Ontology.find_by_acronym(params[:ontologyid]).first
-    ontology_not_found(params[:ontologyid]) if @ontology.nil?
-
-    @concept = @ontology.explore.single_class({ full: true, language: request_lang }, params[:conceptid])
-    concept_not_found(params[:conceptid]) if @concept.nil?
+    @ontology = found_ontology!(params[:ontologyid])
+    @concept = found_or_not_found!(@ontology.explore.single_class({ full: true, language: request_lang }, params[:conceptid]))
 
     @notes = @concept.explore.notes
     render 'concepts/notes_list', layout: false
@@ -154,24 +144,18 @@ class ConceptsController < ApplicationController
 
   # Renders a details pane for a given ontology/concept
   def details
-    concept_not_found(params[:conceptid]) if params[:conceptid].blank?
+    params.require(:conceptid)
 
-    @ontology = LinkedData::Client::Models::Ontology.find_by_acronym(params[:ontology]).first
-    ontology_not_found(params[:ontology]) if @ontology.nil?
-
-    @concept = @ontology.explore.single_class({ full: true }, CGI.unescape(params[:conceptid]))
-    concept_not_found(CGI.unescape(params[:conceptid])) if @concept.nil? || @concept.errors
+    @ontology = found_ontology!(params[:ontology])
+    @concept = found_or_not_found!(@ontology.explore.single_class({ full: true }, CGI.unescape(params[:conceptid])))
     @container_id = params[:modal] ? 'application_modal_content' : 'concept_details'
 
     render :partial => "details"
   end
 
   def biomixer
-    @ontology = LinkedData::Client::Models::Ontology.find_by_acronym(params[:ontology]).first
-    ontology_not_found(params[:ontology]) if @ontology.nil?
-
-    @concept = @ontology.explore.single_class({ full: true }, params[:conceptid])
-    concept_not_found(params[:conceptid]) if @concept.nil?
+    @ontology = found_ontology!(params[:ontology])
+    @concept = found_or_not_found!(@ontology.explore.single_class({ full: true }, params[:conceptid]))
 
     render partial: "biomixer", layout: false
   end
@@ -182,11 +166,8 @@ class ConceptsController < ApplicationController
   # to the top). Rendered into the Entity Graph tab; the graph itself is drawn
   # client-side (concept-graph Stimulus controller).
   def entity_graph
-    @ontology = LinkedData::Client::Models::Ontology.find_by_acronym(params[:ontologyid]).first
-    ontology_not_found(params[:ontologyid]) if @ontology.nil?
-
-    @concept = @ontology.explore.single_class({ full: true, language: request_lang }, params[:conceptid])
-    concept_not_found(params[:conceptid]) if @concept.nil?
+    @ontology = found_ontology!(params[:ontologyid])
+    @concept = found_or_not_found!(@ontology.explore.single_class({ full: true, language: request_lang }, params[:conceptid]))
 
     # Building the graph fans out to many API calls, but the result is a pure
     # function of (ontology, class, language) — so cache it. Keyed by acronym +

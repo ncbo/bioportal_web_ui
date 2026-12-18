@@ -52,6 +52,16 @@ class ApplicationController < ActionController::Base
     not_found(t('application.ontology_not_found',acronym: ontology_acronym))
   end
 
+  # Note that find_by_acronym returns [error object], not [], for an unknown acronym.
+  def found_ontology!(acronym)
+    message = t('application.ontology_not_found', acronym: acronym)
+    raise ActiveRecord::RecordNotFound, message unless acronym.is_a?(String) && acronym.present?
+
+    ontology = LinkedData::Client::Models::Ontology.find_by_acronym(acronym).first
+    ontology_forbidden(acronym) if response_error?(ontology) && ontology.status.to_i == 403
+    found_or_not_found!(ontology, message)
+  end
+
   def ontology_forbidden(ontology_acronym)
     raise OntologyAccessDeniedError,
           t('application.ontology_forbidden', acronym: ontology_acronym)
@@ -114,6 +124,14 @@ class ApplicationController < ActionController::Base
     end
 
     raise ActiveRecord::RecordNotFound.new(message || t('application.not_found_message'))
+  end
+
+  # The API client returns nil or an error object instead of raising, so a lookup
+  # the page can't do without goes through here to become a 404.
+  def found_or_not_found!(obj, message = nil)
+    return obj unless obj.nil? || response_error?(obj)
+
+    raise ActiveRecord::RecordNotFound, message || t('application.not_found_message')
   end
 
   # Pages are HTML. A path suffix such as /ontologies.json or /ontologies/CL.xml
@@ -395,7 +413,7 @@ class ApplicationController < ActionController::Base
         @concept.children = []
       else
         # Display only the requested class in the tree
-        @concept = @ontology.explore.single_class({full: true, lang: lang}, params[:conceptid])
+        @concept = found_or_not_found!(@ontology.explore.single_class({full: true, lang: lang}, params[:conceptid]))
         @concept.children = []
       end
       @root = LinkedData::Client::Models::Class.new
@@ -438,11 +456,7 @@ class ApplicationController < ActionController::Base
         end
       else
         # if the id is coming from a param, use that to get concept
-        @concept = @ontology.explore.single_class({full: true, lang: lang}, params[:conceptid])
-        if @concept.nil? || @concept.errors
-          Log.add :debug, "Missing class #{@ontology.acronym} / #{params[:conceptid]}"
-          not_found
-        end
+        @concept = found_or_not_found!(@ontology.explore.single_class({full: true, lang: lang}, params[:conceptid]))
 
         # Create the tree. In "paths" mode we show every location of the class
         # in the hierarchy (all parent paths merged) rather than the single path
