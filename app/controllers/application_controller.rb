@@ -104,13 +104,8 @@ class ApplicationController < ActionController::Base
     user ||= User.new({"id" => 0})
   end
 
-  def not_found(message = '')
-    if request.xhr?
-      render plain: message || t('application.error_load')
-      return
-    end
-
-    raise ActiveRecord::RecordNotFound.new(message || t('application.not_found_message'))
+  def not_found(message = nil)
+    raise NotFoundError, message || t('application.not_found_message')
   end
 
   NOTIFICATION_TYPES = { :notes => "CREATE_NOTE_NOTIFICATION", :all => "ALL_NOTIFICATION" }

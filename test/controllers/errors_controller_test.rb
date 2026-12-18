@@ -96,7 +96,25 @@ class ErrorsControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     assert_equal 'text/html', response.media_type
     assert_includes @log_output.string, 'Completed 404 Not Found'
-    refute_includes @log_output.string, 'ActiveRecord::RecordNotFound'
+    refute_includes @log_output.string, 'NotFoundError'
+  end
+
+  test 'missing ontologies requested via XHR return a plain text 404' do
+    LinkedData::Client::Models::Ontology.stub(:find_by_acronym, []) do
+      get ontology_path('ERROR-TEST'), xhr: true
+    end
+
+    assert_response :not_found
+    assert_equal 'text/plain', response.media_type
+    assert_equal 'Ontology ERROR-TEST not found', response.body
+  end
+
+  test 'routing errors requested via XHR return a generic plain text 404' do
+    get '/missing-error-test-path', xhr: true
+
+    assert_response :not_found
+    assert_equal 'text/plain', response.media_type
+    assert_equal 'Not Found', response.body
   end
 
   { html: 'text/html', json: 'application/json' }.each do |format, mime|

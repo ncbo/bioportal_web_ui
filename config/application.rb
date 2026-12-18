@@ -33,6 +33,7 @@ module BioportalWebUi
 
     config.exceptions_app = self.routes
     config.action_dispatch.rescue_responses['OntologyAccessDeniedError'] = :forbidden
+    config.action_dispatch.rescue_responses['NotFoundError'] = :not_found
 
     config.settings = config_for :settings
     # Initialize configuration for KGCL change request functionality.

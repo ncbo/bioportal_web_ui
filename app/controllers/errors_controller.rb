@@ -16,7 +16,13 @@ class ErrorsController < ApplicationController
   end
 
   def not_found
-    render_error(:not_found, 'Not Found')
+    if request.xhr?
+      exception = request.env['action_dispatch.exception']
+      message = exception.is_a?(NotFoundError) ? exception.message : t('application.not_found_message')
+      render plain: message, status: :not_found
+    else
+      render_error(:not_found, 'Not Found')
+    end
   end
 
   def internal_server_error
