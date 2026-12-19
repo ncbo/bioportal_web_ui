@@ -28,9 +28,6 @@ Rails.application.routes.draw do
     get ':ontology/concepts' => 'concepts#index'
     get ':ontology/concepts/show', to: 'concepts#show'
 
-    get ':ontology/instances', to: 'instances#index'
-    get ':ontology/instances/show', to: 'instances#show'
-
     get ':ontology/properties', to: 'properties#index'
     get ':ontology/properties/show', to: 'properties#show'
 
@@ -80,7 +77,6 @@ Rails.application.routes.draw do
 
   # Top-level pages
   match '/feedback', to: 'home#feedback', via: [:get, :post]
-  get '/help' => 'home#help'
   get '/site_config' => 'home#site_config'
   get '/validate_ontology_file' => 'home#validate_ontology_file_show'
   match '/validate_ontology_file' => 'home#validate_ontology_file', via: [:get, :post]
